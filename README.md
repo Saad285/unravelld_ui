@@ -17,8 +17,11 @@ Since these files run pure HTML, CSS (via inline variables), and raw WebGL/JavaS
 Simply double-click \uth.html\ or \onboarding.html\ to open them in any modern browser. 
 *(Note: Because they use WebGL and load local video textures, you may need to serve them via a local web server like \Live Server\ in VSCode or \python -m http.server\ if you encounter CORS issues loading the videos locally).*
 
-## ?? Design Features
-- **Awwwards-Winning Aesthetic**: Uses a deeply cinematic dark theme (\#050505\) with highly refined glassmorphism cards.
-- **Cinematic Blurs**: 60px saturation backdrop filters for stunning premium transparency.
-- **Interactive Color Selection**: Integrated with \iro.js\ to provide beautiful, draggable color wheels for skin tone and style preferences.
+## ✨ Design & Technical Features
+- **Awwwards-Winning Aesthetic**: Uses a deeply cinematic dark theme (`#050505`) with highly refined glassmorphism cards.
+- **Premium Glass Cards**: Darker gradient backgrounds, 80px saturation backdrop filters, deep inner shadows, and subtle borders for a high-end look against bright video backgrounds.
+- **Interactive Color Selection**: Integrated with `iro.js` to provide beautiful, draggable color wheels for skin tone and style preferences.
+- **Dynamic Age-Based Constraints**: Measurement inputs dynamically adjust their min/max values based on the user's age (covering 6 brackets from toddler to adult), ensuring realistic data collection.
 - **Fluid Mechanics**: Custom-written GLSL shaders that perfectly simulate fluid refraction and chromatic aberration on the DOM.
+- **Smart Video Caching**: Uses a `MutationObserver` to track the active background video, fixing WebGL texture freezing and ensuring buttery-smooth video transitions.
+- **Logo-Free Cinematic Videos**: Background videos have been processed to remove watermarks while maintaining their full cinematic loop duration.
