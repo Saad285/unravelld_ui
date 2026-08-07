@@ -602,7 +602,7 @@
           <div class="options-row stagger-2" style="margin-bottom: 1.5rem;">
             <div class="form-group" style="width: 100%;">
               <label class="field-label">Age</label>
-              <input type="number" class="input-control" placeholder="25">
+              <input type="number" id="input-age" class="input-control" placeholder="25" min="1" max="100" step="1">
             </div>
           </div>
           
@@ -675,22 +675,26 @@
           <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem;" class="stagger-1">
             <div class="form-group" style="flex:1;">
               <label class="field-label">Height (cm)</label>
-              <input type="number" class="input-control" placeholder="170">
+              <input type="number" id="input-height" class="input-control" placeholder="170" min="120" max="220" step="1">
+              <span id="hint-height" style="font-size: 0.7rem; color: rgba(255,255,255,0.35); margin-top: 4px; display: block;">120 – 220 cm</span>
             </div>
             <div class="form-group" style="flex:1;">
               <label class="field-label">Waist (in)</label>
-              <input type="number" class="input-control" placeholder="32">
+              <input type="number" id="input-waist" class="input-control" placeholder="32" min="20" max="60" step="0.5">
+              <span id="hint-waist" style="font-size: 0.7rem; color: rgba(255,255,255,0.35); margin-top: 4px; display: block;">20 – 60 in</span>
             </div>
           </div>
           
           <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem;" class="stagger-2">
             <div class="form-group" style="flex:1;">
-              <label class="field-label">Chest/Bust (in)</label>
-              <input type="number" class="input-control" placeholder="38">
+              <label class="field-label">Chest / Bust (in)</label>
+              <input type="number" id="input-chest" class="input-control" placeholder="38" min="26" max="62" step="0.5">
+              <span id="hint-chest" style="font-size: 0.7rem; color: rgba(255,255,255,0.35); margin-top: 4px; display: block;">26 – 62 in</span>
             </div>
             <div class="form-group" style="flex:1;">
               <label class="field-label">Inseam (in)</label>
-              <input type="number" class="input-control" placeholder="30">
+              <input type="number" id="input-inseam" class="input-control" placeholder="30" min="24" max="38" step="0.5">
+              <span id="hint-inseam" style="font-size: 0.7rem; color: rgba(255,255,255,0.35); margin-top: 4px; display: block;">24 – 38 in</span>
             </div>
           </div>
           
@@ -835,7 +839,56 @@
       }, 800);
     }
     // --- Wizard Switching ---
+    // --- Age-based measurement constraints ---
+    const CONSTRAINTS = [
+      { age: [1, 3],    height: [70, 100],  waist: [15, 20], chest: [16, 22], inseam: [7, 12]  },
+      { age: [4, 6],    height: [95, 125],  waist: [18, 23], chest: [20, 26], inseam: [11, 17] },
+      { age: [7, 9],    height: [115, 145], waist: [20, 27], chest: [23, 30], inseam: [15, 22] },
+      { age: [10, 12],  height: [130, 165], waist: [22, 30], chest: [26, 34], inseam: [20, 28] },
+      { age: [13, 17],  height: [145, 195], waist: [24, 38], chest: [28, 42], inseam: [24, 34] },
+      { age: [18, 100], height: [140, 220], waist: [22, 60], chest: [26, 62], inseam: [24, 38] }
+    ];
+
+    function getConstraintsForAge(age) {
+      for (const c of CONSTRAINTS) {
+        if (age >= c.age[0] && age <= c.age[1]) return c;
+      }
+      return CONSTRAINTS[CONSTRAINTS.length - 1]; // default to adult
+    }
+
+    function applyMeasurementConstraints() {
+      const ageInput = document.getElementById('input-age');
+      const age = parseInt(ageInput?.value) || 25;
+      const c = getConstraintsForAge(age);
+
+      const fields = ['height', 'waist', 'chest', 'inseam'];
+      const units = { height: 'cm', waist: 'in', chest: 'in', inseam: 'in' };
+
+      fields.forEach(field => {
+        const input = document.getElementById('input-' + field);
+        const hint = document.getElementById('hint-' + field);
+        if (!input) return;
+
+        const [min, max] = c[field];
+        input.min = min;
+        input.max = max;
+        input.placeholder = Math.round((min + max) / 2);
+
+        // Clamp existing value if out of new range
+        if (input.value) {
+          const val = parseFloat(input.value);
+          if (val < min) input.value = min;
+          if (val > max) input.value = max;
+        }
+
+        if (hint) hint.textContent = `${min} – ${max} ${units[field]}`;
+      });
+    }
+
     function switchWizardStep(stepNum) {
+      // If navigating TO step 3, apply age-based constraints
+      if (stepNum === 3) applyMeasurementConstraints();
+
       // Hide all steps
       document.querySelectorAll('.view').forEach(el => {
         el.classList.remove('active');
