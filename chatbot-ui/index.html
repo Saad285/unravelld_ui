@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unravelld Intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap');
+
+:root {
+    --bg-dark: #050505;
+    --text-main: #ffffff;
+    --font-sans: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    --font-serif: 'Instrument Serif', serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* Top Nav */
+.main-nav {
+    position: absolute; top: 0; left: 0; width: 100%;
+    padding: 1.5rem 3rem;
+    display: flex; justify-content: space-between; align-items: center;
+    z-index: 20;
+}
+.nav-left { display: flex; align-items: center; gap: 0.5rem; }
+.logo-link {
+    color: #fff; text-decoration: none; font-size: 1.4rem; font-weight: 500;
+    letter-spacing: -0.02em; display: flex; align-items: center; gap: 0.35rem;
+}
+.logo-link em {
+    font-family: var(--font-serif); font-style: italic; font-weight: 400;
+    color: rgba(255, 255, 255, 0.75); font-size: 1.5rem;
+}
+.beta-badge {
+    border: 1px solid rgba(255,255,255,0.3); color: rgba(255,255,255,0.7);
+    padding: 0.1rem 0.5rem; border-radius: 100px; font-size: 0.65rem; letter-spacing: 1px;
+}
+.try-btn {
+    background: #fff; color: #000; text-decoration: none;
+    padding: 0.5rem 1.2rem; border-radius: 100px; font-size: 0.9rem; font-weight: 500;
+}
+
+/* Main Area */
+.main-area {
+    flex: 1;
+    position: relative;
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+    
+    display: grid;
+    grid-template-columns: 1fr max-content max-content max-content 1fr;
+    grid-template-rows: 1fr auto auto auto 1fr;
+    row-gap: 2.5rem;
+    column-gap: 0.8rem;
+    justify-items: center;
+    align-items: center;
+}
+
+/* Backgrounds */
+.video-background-container {
+    grid-column: 1 / 6;
+    grid-row: 1 / 6;
+    position: absolute; inset: 0; z-index: 0; pointer-events: none;
+}
+.video-background-container video {
+    position: absolute; top: 0; left: 0;
+    width: 100%; height: 100%; object-fit: cover;
+    filter: blur(60px) brightness(0.85) saturate(1.1);
+    transform: scale(1.15);
+    opacity: 0;
+    transition: opacity 1.5s ease;
+}
+.video-background-container video.active { opacity: 1; }
+
+.dot-canvas {
+    grid-column: 1 / 6;
+    grid-row: 1 / 6;
+    position: absolute; inset: 0;
+    z-index: 1; pointer-events: none;
+    width: 100%; height: 100%;
+}
+
+/* Chat Thread */
+.chat-thread {
+    grid-column: 1 / 6;
+    grid-row: 1 / 6;
+    position: absolute; inset: 0; z-index: 20;
+    display: none; flex-direction: column; align-items: center;
+    padding: 2rem 1rem 120px; overflow-y: auto; scroll-behavior: smooth;
+}
+.chat-thread::-webkit-scrollbar { display: none; }
+.c-msg { max-width: 800px; width: 100%; margin-bottom: 2rem; display: flex; flex-direction: column; }
+.c-user { align-items: flex-end; }
+.c-user-text {
+    padding: 1.2rem 1.5rem; border-radius: 24px; border-bottom-right-radius: 8px;
+    font-size: 1.15rem; position: relative;
+}
+.c-bot { align-items: flex-start; }
+.c-bot-text {
+    padding: 1.2rem 1.5rem; border-radius: 24px; border-bottom-left-radius: 8px;
+    font-size: 1.1rem; line-height: 1.6; max-width: 90%; color: #fff; position: relative;
+}
+
+/* UI Elements */
+#hero-header {
+    grid-column: 2 / 5;
+    grid-row: 2;
+    z-index: 5;
+    text-align: center;
+    transform: translateY(2rem); 
+    transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.hero-title {
+    font-size: 4.5rem; font-weight: 500; letter-spacing: -0.02em;
+    line-height: 1.05; margin-bottom: 1rem; color: #fff;
+}
+.hero-subtitle {
+    font-size: 1.15rem; font-weight: 300; color: rgba(255, 255, 255, 0.7);
+}
+
+/* 
+  REGULAR CLEAR GLASS
+*/
+.pure-glass {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%);
+    backdrop-filter: blur(4px) saturate(1.1) brightness(1.05);
+    -webkit-backdrop-filter: blur(4px) saturate(1.1) brightness(1.05);
+    
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 1px solid rgba(255, 255, 255, 0.3);
+    border-left: 1px solid rgba(255, 255, 255, 0.2);
+    
+    box-shadow: 
+        0 15px 35px rgba(0, 0, 0, 0.2), 
+        inset 0 1px 0 rgba(255, 255, 255, 0.4),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Dark Frosted Glass for Messages */
+.dark-glass {
+    background: linear-gradient(135deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.2) 100%);
+    backdrop-filter: blur(12px) saturate(1.2) brightness(0.8);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2) brightness(0.8);
+    
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+    border-left: 1px solid rgba(255, 255, 255, 0.15);
+    
+    box-shadow: 
+        0 15px 35px rgba(0, 0, 0, 0.4), 
+        inset 0 1px 0 rgba(255, 255, 255, 0.15),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* Glass Input Container */
+.glass-input-container {
+    grid-column: 2 / 5;
+    grid-row: 3;
+    z-index: 5;
+    width: 100%; min-width: 800px; max-width: 800px;
+    border-radius: 24px;
+    padding: 1.2rem 1.5rem;
+    transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+    position: relative;
+    box-shadow: 
+        0 0 35px rgba(255, 255, 255, 0.08), 
+        0 15px 35px rgba(0, 0, 0, 0.2), 
+        inset 0 1px 0 rgba(255, 255, 255, 0.4),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+}
+.glass-input-container:focus-within {
+    box-shadow: 
+        0 0 50px rgba(255, 255, 255, 0.15), 
+        0 15px 35px rgba(0, 0, 0, 0.3), 
+        inset 0 1px 0 rgba(255, 255, 255, 0.6),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Make it responsive for phones */
+@media (max-width: 900px) {
+    .glass-input-container { min-width: 90vw; max-width: 90vw; }
+    #hero-header { grid-column: 1 / 6; padding: 0 1rem; }
+    .hero-title { font-size: 3rem; }
+    .chip { display: none; }
+    .main-area { grid-template-rows: 1fr auto auto 1fr; }
+}
+
+.chat-textarea {
+    width: 100%; background: transparent; border: none; color: #fff;
+    font-family: var(--font-sans); font-size: 1.25rem; resize: none;
+    outline: none; height: 70px; line-height: 1.4;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    overflow: hidden;
+}
+.chat-textarea::placeholder { color: rgba(255, 255, 255, 0.7); text-shadow: none; }
+
+.input-controls { display: flex; justify-content: space-between; align-items: center; }
+.left-controls, .right-controls { display: flex; align-items: center; gap: 0.8rem; }
+.icon-btn {
+    background: transparent; border: none; color: rgba(255,255,255,0.8);
+    font-size: 1.2rem; cursor: pointer; padding: 0.5rem;
+    display: flex; align-items: center; justify-content: center;
+}
+.icon-btn:hover { color: #fff; text-shadow: 0 0 8px rgba(255,255,255,0.5); }
+.toggle-group {
+    display: flex; background: rgba(0, 0, 0, 0.2);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); border-radius: 100px; padding: 4px;
+}
+.toggle-btn {
+    background: transparent; border: none; color: rgba(255,255,255,0.7);
+    padding: 0.4rem 1rem; border-radius: 100px; cursor: pointer; font-size: 0.85rem;
+}
+.toggle-btn.active {
+    background: rgba(255, 255, 255, 0.15); color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.4), inset 0 2px 10px rgba(255,255,255,0.2), 0 4px 10px rgba(0,0,0,0.2);
+}
+.model-dropdown {
+    background: rgba(0, 0, 0, 0.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2);
+    color: #fff; padding: 0.4rem 0.8rem; border-radius: 100px; font-size: 0.85rem;
+    display: flex; align-items: center; gap: 0.4rem; cursor: pointer;
+}
+.submit-arrow {
+    width: 35px; height: 35px; border-radius: 50%; background: #fff; color: #000; border: none;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.2rem; transition: transform 0.3s;
+    box-shadow: 0 4px 15px rgba(255,255,255,0.3);
+}
+.submit-arrow:hover { transform: scale(1.05); }
+
+/* Suggestion Chips */
+.chip {
+    z-index: 5;
+    padding: 0.7rem 1.4rem; border-radius: 100px;
+    font-size: 0.85rem; color: #fff;
+    cursor: pointer;
+    transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+    position: relative;
+    display: flex; align-items: center; gap: 0.5rem;
+}
+#chip-1 { grid-row: 4; grid-column: 2; }
+#chip-2 { grid-row: 4; grid-column: 3; }
+#chip-3 { grid-row: 4; grid-column: 4; }
+
+/* Cinematics & Active State Transitions */
+.cinematic-enter { animation: cinematicFadeIn 1s cubic-bezier(0.25, 1, 0.5, 1) forwards; opacity: 0; transform: translateY(20px); }
+@keyframes cinematicFadeIn { to { opacity: 1; transform: translateY(0); } }
+
+.ui-element.chat-active-mode { pointer-events: none; }
+#hero-header.chat-active-mode, .chip.chat-active-mode {
+    opacity: 0;
+    transform: translateY(-20px);
+}
+.glass-input-container.chat-active-mode {
+    transform: translateY(-25vh);
+}
+</style>
+</head>
+<body>
+    <nav class="main-nav">
+        <div class="nav-left">
+            <a href="index.html" class="logo-link">unravelld <em class="serif-italic">intelligence</em></a>
+            <span class="beta-badge">BETA</span>
+        </div>
+        <div class="nav-right">
+            <a href="#" class="try-btn">Try now</a>
+        </div>
+    </nav>
+
+    <main class="main-area" id="main-area">
+        <!-- 7-Video Sequence Background -->
+        <div class="video-background-container">
+            <video src="auth-videos/bg_1.mp4" autoplay loop muted playsinline crossorigin="anonymous" class="active"></video>
+            <video src="auth-videos/bg_2.mp4" autoplay loop muted playsinline crossorigin="anonymous"></video>
+            <video src="auth-videos/bg_3.mp4" autoplay loop muted playsinline crossorigin="anonymous"></video>
+            <video src="auth-videos/bg_4.mp4" autoplay loop muted playsinline crossorigin="anonymous"></video>
+            <video src="auth-videos/bg_5.mp4" autoplay loop muted playsinline crossorigin="anonymous"></video>
+            <video src="auth-videos/bg_6.mp4" autoplay loop muted playsinline crossorigin="anonymous"></video>
+            <video src="auth-videos/bg_7.mp4" autoplay loop muted playsinline crossorigin="anonymous"></video>
+        </div>
+        <canvas id="dot-canvas" class="dot-canvas"></canvas>
+
+        <div class="chat-thread" id="chat-thread"></div>
+
+        <div id="hero-header" class="ui-element">
+            <h1 class="hero-title">Design at the<br>speed of AI</h1>
+            <p class="hero-subtitle">Transform ideas into UI designs for mobile and web applications</p>
+        </div>
+
+        <!-- Pure CSS Glass Input -->
+        <div class="glass-input-container pure-glass ui-element" id="input-container">
+            <textarea class="chat-textarea" id="chat-input" placeholder="What native mobile app shall we design?"></textarea>
+
+            <div class="input-controls">
+                <div class="left-controls">
+                    <button class="icon-btn"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+                    <div class="toggle-group">
+                        <button class="toggle-btn active"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px; vertical-align:-2px;"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>App</button>
+                        <button class="toggle-btn"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px; vertical-align:-2px;"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>Web</button>
+                    </div>
+                </div>
+
+                <div class="right-controls">
+                    <button class="icon-btn"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"></circle><circle cx="17.5" cy="10.5" r=".5"></circle><circle cx="8.5" cy="7.5" r=".5"></circle><circle cx="6.5" cy="12.5" r=".5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg></button>
+                    <div class="model-dropdown">
+                        <svg class="sparkle" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#eeb35c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg> 
+                        3 Flash 
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </div>
+                    <button class="icon-btn"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path></svg></button>
+                    <button class="submit-arrow" id="submit-btn"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"></line><polyline points="5 12 12 5 19 12"></polyline></svg></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pure CSS Glass Chips -->
+        <div class="chip pure-glass ui-element" id="chip-1" onclick="submitPrompt('A browse tab for a mobile app for r...')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#eeb35c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg>
+            A browse tab for a mobile app for r...
+        </div>
+        <div class="chip pure-glass ui-element" id="chip-2" onclick="submitPrompt('Mobile friendly home for a market...')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#eeb35c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg>
+            Mobile friendly home for a market...
+        </div>
+        <div class="chip pure-glass ui-element" id="chip-3" onclick="submitPrompt('Make me an app for discovering C...')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#eeb35c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg>
+            Make me an app for discovering C...
+        </div>
+    </main>
+
+    <script>
+        const chatInput = document.getElementById('chat-input');
+        const submitBtn = document.getElementById('submit-btn');
+        
+        chatInput.addEventListener('keypress', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                submitPrompt(chatInput.value);
+            }
+        });
+
+        submitBtn.addEventListener('click', () => submitPrompt(chatInput.value));
+
+        function submitPrompt(text) {
+            if (!text.trim()) return;
+
+            const uis = document.querySelectorAll('.ui-element');
+            uis.forEach(el => el.classList.add('chat-active-mode'));
+
+            const thread = document.getElementById('chat-thread');
+            thread.style.display = 'flex';
+            
+            chatInput.value = '';
+
+            const userMsg = document.createElement('div');
+            userMsg.className = 'c-msg c-user cinematic-enter';
+            
+            userMsg.innerHTML = `
+                <div class="c-user-text dark-glass">
+                    <div style="position: relative; z-index: 2;">${text}</div>
+                </div>
+            `;
+            thread.appendChild(userMsg);
+
+            setTimeout(() => {
+                const botMsg = document.createElement('div');
+                botMsg.className = 'c-msg c-bot cinematic-enter';
+                botMsg.innerHTML = `
+                    <div class="c-bot-text dark-glass">
+                        <div style="position: relative; z-index: 2;">I've generated a UI for that. Generating code...</div>
+                    </div>
+                `;
+                thread.appendChild(botMsg);
+                thread.scrollTop = thread.scrollHeight;
+            }, 800);
+        }
+
+        // Interactive Physics Dot Grid
+        const canvas = document.getElementById('dot-canvas');
+        const ctx = canvas.getContext('2d');
+        const mainArea = document.getElementById('main-area');
+        
+        let width, height;
+        let dots = [];
+        const spacing = 28;
+        let mouse = { x: -1000, y: -1000, isDown: false, isHovering: false };
+
+        function initCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            dots = [];
+            for (let x = 0; x < width; x += spacing) {
+                for (let y = 0; y < height; y += spacing) {
+                    dots.push({ ox: x, oy: y, x: x, y: y, vx: 0, vy: 0 });
+                }
+            }
+        }
+        initCanvas();
+        window.addEventListener('resize', initCanvas);
+
+        mainArea.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouse.x = e.clientX - rect.left;
+            mouse.y = e.clientY - rect.top;
+        });
+
+        mainArea.addEventListener('mouseleave', () => mouse.isHovering = false);
+        mainArea.addEventListener('mouseenter', () => mouse.isHovering = true);
+
+        function animateDots() {
+            ctx.clearRect(0, 0, width, height);
+            const friction = 0.75;
+            const spring = 0.08;
+            const repelRadius = 200;
+            const repelForce = 15; 
+
+            for (let dot of dots) {
+                let dx = dot.x - mouse.x;
+                let dy = dot.y - mouse.y;
+                let dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (mouse.isHovering && dist < repelRadius) {
+                    let force = (repelRadius - dist) / repelRadius;
+                    let angle = Math.atan2(dy, dx);
+                    dot.vx += Math.cos(angle) * force * repelForce;
+                    dot.vy += Math.sin(angle) * force * repelForce;
+                }
+                dot.vx += (dot.ox - dot.x) * spring;
+                dot.vy += (dot.oy - dot.y) * spring;
+                dot.vx *= friction;
+                dot.vy *= friction;
+                dot.x += dot.vx;
+                dot.y += dot.vy;
+
+                let opacity = 0.2;
+                if (mouse.isHovering && dist < 200) {
+                    opacity += 0.5 * (1 - dist / 200);
+                }
+                
+                ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+                ctx.beginPath();
+                ctx.arc(dot.x, dot.y, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            requestAnimationFrame(animateDots);
+        }
+        animateDots();
+
+        // Background Video Playlist Logic
+        (function() {
+            const videos = document.querySelectorAll('.video-background-container video');
+            let currentIndex = 0;
+            
+            function cycleVideo() {
+                videos[currentIndex].classList.remove('active');
+                currentIndex = (currentIndex + 1) % videos.length;
+                videos[currentIndex].classList.add('active');
+                videos[currentIndex].play().catch(()=>{});
+            }
+            setInterval(cycleVideo, 8000);
+            videos[0].play().catch(()=>{});
+        })();
+    </script>
+</body>
+</html>

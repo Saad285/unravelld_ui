@@ -60,6 +60,85 @@ gsap.ticker.add(() => {
     cursor.style.top = `${cursorY}px`;
 });
 
+// -----------------------------------------------------
+// Global Watery Touch Ripple (runs across the entire page, not just the hero)
+// The hero's chromatic ripple needs the video as a texture to distort, which
+// only exists there. Everywhere else gets a lightweight expanding-ring ripple
+// drawn on a fixed 2D canvas, blended into the page so it reads on both the
+// light and dark sections as the user scrolls.
+// -----------------------------------------------------
+(function initGlobalRipple() {
+    const gCanvas = document.createElement('canvas');
+    gCanvas.id = 'global-ripple-canvas';
+    document.body.appendChild(gCanvas);
+    const gCtx = gCanvas.getContext('2d');
+
+    function resizeGlobalRipple() {
+        const dpr = Math.min(window.devicePixelRatio, 2);
+        gCanvas.width = window.innerWidth * dpr;
+        gCanvas.height = window.innerHeight * dpr;
+        gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeGlobalRipple();
+    window.addEventListener('resize', resizeGlobalRipple);
+
+    const gRipples = [];
+    const RIPPLE_LIFE = 1.1; // seconds
+    const RIPPLE_MAX_RADIUS = 140; // px
+
+    function addGlobalRipple(x, y, strength) {
+        gRipples.push({ x, y, start: performance.now(), strength });
+        if (gRipples.length > 40) gRipples.shift();
+    }
+    function burstGlobalRipple(x, y) {
+        for (let i = 0; i < 3; i++) {
+            setTimeout(() => addGlobalRipple(x, y, 1), i * 90);
+        }
+    }
+
+    document.addEventListener('mousemove', (e) => {
+        if (Math.random() > 0.9) addGlobalRipple(e.clientX, e.clientY, 0.6);
+    });
+    document.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 0) return;
+        if (Math.random() > 0.75) addGlobalRipple(e.touches[0].clientX, e.touches[0].clientY, 0.8);
+    }, { passive: true });
+    document.addEventListener('click', (e) => burstGlobalRipple(e.clientX, e.clientY));
+    document.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 0) return;
+        burstGlobalRipple(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+
+    function drawGlobalRipples() {
+        requestAnimationFrame(drawGlobalRipples);
+        if (gRipples.length === 0) return;
+        gCtx.clearRect(0, 0, gCanvas.width, gCanvas.height);
+        const now = performance.now();
+        for (let i = gRipples.length - 1; i >= 0; i--) {
+            const r = gRipples[i];
+            const age = (now - r.start) / 1000;
+            if (age > RIPPLE_LIFE) { gRipples.splice(i, 1); continue; }
+            const t = age / RIPPLE_LIFE;
+            const radius = t * RIPPLE_MAX_RADIUS * r.strength;
+            const alpha = (1 - t) * 0.35 * r.strength;
+
+            gCtx.beginPath();
+            gCtx.arc(r.x, r.y, radius, 0, Math.PI * 2);
+            gCtx.strokeStyle = `rgba(255,255,255,${alpha})`;
+            gCtx.lineWidth = 2.5 * (1 - t) + 0.5;
+            gCtx.stroke();
+
+            // Faint inner sheen for a touch of watery chromatic depth
+            gCtx.beginPath();
+            gCtx.arc(r.x, r.y, radius * 0.72, 0, Math.PI * 2);
+            gCtx.strokeStyle = `rgba(180,220,255,${alpha * 0.6})`;
+            gCtx.lineWidth = 1;
+            gCtx.stroke();
+        }
+    }
+    drawGlobalRipples();
+})();
+
 document.querySelectorAll('a, button, .magnetic, .nav-circle, .pill-btn, .modal-close').forEach(el => {
     el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
     el.addEventListener('mouseleave', () => {
@@ -73,6 +152,16 @@ document.querySelectorAll('a, button, .magnetic, .nav-circle, .pill-btn, .modal-
             const relY = e.clientY - rect.top - rect.height / 2;
             gsap.to(el, { x: (relX / rect.width) * 15, y: (relY / rect.height) * 15, duration: 0.3, ease: 'power2.out' });
         });
+        // Touch devices can't hover/magnetise, so give a liquid-glass press
+        // response instead: a quick compress-and-release on tap.
+        el.addEventListener('touchstart', () => {
+            gsap.to(el, { scale: 0.94, duration: 0.25, ease: 'power2.out' });
+        }, { passive: true });
+        const releaseMagneticTouch = () => {
+            gsap.to(el, { scale: 1, x: 0, y: 0, duration: 0.6, ease: 'elastic.out(1, 0.4)' });
+        };
+        el.addEventListener('touchend', releaseMagneticTouch, { passive: true });
+        el.addEventListener('touchcancel', releaseMagneticTouch, { passive: true });
     }
 });
 
@@ -225,6 +314,23 @@ document.addEventListener('click', (e) => {
         setTimeout(() => addRipple(e.clientX, e.clientY), i * 150);
     }
 });
+
+// Touch parity: dragging a finger across the hero should ripple the water
+// exactly like a mouse does, and a tap should produce the same burst as a click.
+document.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 0) return;
+    const { clientX, clientY } = e.touches[0];
+    for (let i = 0; i < 4; i++) {
+        setTimeout(() => addRipple(clientX, clientY), i * 150);
+    }
+}, { passive: true });
+
+document.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 0) return;
+    if (Math.random() > 0.6) {
+        addRipple(e.touches[0].clientX, e.touches[0].clientY);
+    }
+}, { passive: true });
 
 window.addEventListener('resize', () => {
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -519,32 +625,49 @@ document.querySelectorAll('.module-card').forEach((el, i) => {
         const inner = el.querySelector('.mc-inner');
         const shine = el.querySelector('.mc-shine');
         
-        inner.addEventListener('mousemove', (e) => {
+        const tiltTo = (clientX, clientY) => {
             const rect = inner.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-        const centerX = rect.width / 2;
-        const centerY = rect.height / 2;
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
 
-        const rotateY = ((x - centerX) / centerX) * 15;
-        const rotateX = ((centerY - y) / centerY) * 15;
+            const rotateY = ((x - centerX) / centerX) * 15;
+            const rotateX = ((centerY - y) / centerY) * 15;
 
-        inner.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05)`;
+            inner.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05)`;
 
-        const shineX = (x / rect.width) * 100;
-        const shineY = (y / rect.height) * 100;
-        shine.style.setProperty('--shine-x', `${shineX}%`);
-        shine.style.setProperty('--shine-y', `${shineY}%`);
-    });
-
-        inner.addEventListener('mouseleave', () => {
+            const shineX = (x / rect.width) * 100;
+            const shineY = (y / rect.height) * 100;
+            shine.style.setProperty('--shine-x', `${shineX}%`);
+            shine.style.setProperty('--shine-y', `${shineY}%`);
+        };
+        const resetTilt = () => {
             inner.style.transform = 'rotateX(0) rotateY(0) scale(1)';
             inner.style.transition = 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease';
-        });
+            inner.classList.remove('touch-active');
+        };
 
+        inner.addEventListener('mousemove', (e) => tiltTo(e.clientX, e.clientY));
+        inner.addEventListener('mouseleave', resetTilt);
         inner.addEventListener('mouseenter', () => {
             inner.style.transition = 'transform 0.1s linear, box-shadow 0.4s ease';
         });
+
+        // Touch parity: a finger dragged across the card tilts it and moves
+        // the glass shine highlight the same way a mouse does; lifting off resets it.
+        inner.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 0) return;
+            inner.style.transition = 'transform 0.1s linear, box-shadow 0.4s ease';
+            inner.classList.add('touch-active');
+            tiltTo(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        inner.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 0) return;
+            tiltTo(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        inner.addEventListener('touchend', resetTilt, { passive: true });
+        inner.addEventListener('touchcancel', resetTilt, { passive: true });
     }
 });
 
@@ -848,7 +971,7 @@ if (lusionSec) {
 
     // --- Sequence 3: Brands Grid Slide In, Stagger Reveal & Slide Out ---
     masterTL.to(".lusion-brands-stage", { y: "0%", opacity: 1, duration: 1 }, 4.5)
-    .from(".brand-item", { y: 40, opacity: 0, stagger: 0.05, duration: 1.5 }, 5)
+    .fromTo(".brand-item", { y: 40, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.05, duration: 1.5 }, 5)
     .to(".lusion-brands-stage", { y: "-100%", opacity: 0, duration: 1 }, 7);
 
     // --- Sequence 4: Electric Blue Phase Slide In ---
@@ -1356,7 +1479,7 @@ function initAdvancedTextAnimations() {
         });
     }
 
-    // Interactive Footer Particles (Points-based, proven approach)
+    // Interactive Footer Particles (Wave Fluid + Spring Physics + 4 Crisp Shapes)
     const footerCanvas = document.getElementById('footer-particle-canvas');
     if (footerCanvas && typeof THREE !== 'undefined') {
         const fContainer = footerCanvas.parentElement;
@@ -1364,122 +1487,125 @@ function initAdvancedTextAnimations() {
         let fH = fContainer.offsetHeight;
 
         const fScene = new THREE.Scene();
-        const fCamera = new THREE.PerspectiveCamera(50, fW / fH, 0.1, 1000);
-        fCamera.position.z = 8;
+        const fCamera = new THREE.PerspectiveCamera(60, fW / fH, 0.1, 100);
+        fCamera.position.z = 25;
 
-        const fRenderer = new THREE.WebGLRenderer({ canvas: footerCanvas, alpha: true, antialias: true });
+        const fRenderer = new THREE.WebGLRenderer({ canvas: footerCanvas, alpha: true, antialias: false });
         fRenderer.setSize(fW, fH);
         fRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        
+        // 1. GENERATE ULTRA-HIGH-RES TEXTURE (Circle, Square, Triangle, Cross)
+        const generateSpriteTexture = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024; canvas.height = 1024;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            
+            // 0: Circle (Top-Left 0,0 to 512,512)
+            ctx.beginPath();
+            ctx.arc(256, 256, 160, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 1: Square (Top-Right 512,0 to 1024,512)
+            ctx.fillRect(512 + 96, 96, 320, 320);
+            
+            // 2: Triangle (Bottom-Left 0,512 to 512,1024)
+            ctx.beginPath();
+            ctx.moveTo(256, 512 + 80);
+            ctx.lineTo(256 + 185, 512 + 416);
+            ctx.lineTo(256 - 185, 512 + 416);
+            ctx.fill();
+            
+            // 3: Cross (Bottom-Right 512,512 to 1024,1024)
+            ctx.fillRect(512 + 216, 512 + 96, 80, 320);
+            ctx.fillRect(512 + 96, 512 + 216, 320, 80);
+            
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.minFilter = THREE.LinearMipMapLinearFilter;
+            tex.magFilter = THREE.LinearFilter;
+            tex.generateMipmaps = true;
+            if (fRenderer.capabilities.getMaxAnisotropy) {
+                tex.anisotropy = fRenderer.capabilities.getMaxAnisotropy();
+            }
+            return tex;
+        };
+        const spriteTex = generateSpriteTexture();
 
-        const fCount = 30000; // Dense but balanced
+        // 2. BALL PIT FLUID SETUP
+        const fGeo = new THREE.BufferGeometry();
+        const fCount = 35000;
         const fPositions = new Float32Array(fCount * 3);
+        const fBasePositions = new Float32Array(fCount * 3); // For spring physics
+        const fOffsets = new Float32Array(fCount); // For fluid wave offset
+        const fVelocities = new Float32Array(fCount * 3);
         const fSizes = new Float32Array(fCount);
         const fTypes = new Float32Array(fCount);
-        const fOffsets = new Float32Array(fCount);
 
         for (let i = 0; i < fCount; i++) {
-            let xDist = Math.random();
-            let xPos = xDist < 0.7 ? (Math.pow(xDist / 0.7, 1.5) * 15) - 15 : ((xDist - 0.7) / 0.3 * 15); 
+            // Fluid ball pit spanning the full width, thicker at the bottom
+            let xPos = (Math.random() - 0.5) * 44; 
+            
+            let yDist = Math.pow(Math.random(), 2.0); // heavily clustered at bottom
+            let heightLimit = 16 + Math.sin(xPos * 0.2) * 4.0; // slight undulating peak
+            let yPos = (yDist * heightLimit) - 14; // Start from floor
+            
+            let zPos = (Math.random() - 0.5) * 10;
+            
             fPositions[i * 3] = xPos;
+            fPositions[i * 3 + 1] = yPos;
+            fPositions[i * 3 + 2] = zPos;
             
-            let yDist = Math.pow(Math.random(), 2.5);
-            let heightLimit = xPos < -5 ? 20 : (xPos < 0 ? 10 : 6);
-            fPositions[i * 3 + 1] = (yDist * heightLimit) - 10; 
+            fBasePositions[i * 3] = xPos;
+            fBasePositions[i * 3 + 1] = yPos;
+            fBasePositions[i * 3 + 2] = zPos;
             
-            fPositions[i * 3 + 2] = (Math.random() - 0.5) * 8;
+            fOffsets[i] = Math.random() * Math.PI * 2.0;
+            fVelocities[i*3] = 0; fVelocities[i*3+1] = 0; fVelocities[i*3+2] = 0;
             
-            // Revert back to sane sizes
-            let size = Math.random() * 0.5 + 0.1; // tiny dust base size
-            if (Math.random() > 0.95) size *= 6.0; // 5% are larger distinct shapes
+            let size = Math.random() * 0.5 + 0.2;
+            if (Math.random() > 0.95) size *= 5.0; // 5% are large distinct shapes
             fSizes[i] = size;
             
             fTypes[i] = Math.floor(Math.random() * 4.0);
-            fOffsets[i] = Math.random() * Math.PI * 2.0;
         }
 
-        const fGeo = new THREE.BufferGeometry();
         fGeo.setAttribute('position', new THREE.BufferAttribute(fPositions, 3));
         fGeo.setAttribute('aSize', new THREE.BufferAttribute(fSizes, 1));
         fGeo.setAttribute('aType', new THREE.BufferAttribute(fTypes, 1));
-        fGeo.setAttribute('aOffset', new THREE.BufferAttribute(fOffsets, 1));
 
         const fMat = new THREE.ShaderMaterial({
-            uniforms: {
-                uTime: { value: 0 },
-                uMouse: { value: new THREE.Vector2(-999, -999) }
-            },
+            uniforms: { map: { value: spriteTex } },
             vertexShader: `
-                uniform float uTime;
-                uniform vec2 uMouse;
                 attribute float aSize;
                 attribute float aType;
-                attribute float aOffset;
-                varying float vType;
-                varying float vAlpha;
-
+                varying vec2 vUvOffset;
                 void main() {
-                    vType = aType;
-                    vec3 pos = position;
+                    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
                     
-                    // Fluid wave motion
-                    pos.y += sin(pos.x * 0.4 + uTime * 1.5 + aOffset) * 0.8;
-                    pos.x += cos(pos.y * 0.5 + uTime * 1.2 + aOffset) * 0.4;
-                    pos.z += sin(pos.x * 0.6 + uTime * 0.8) * 0.5;
-
-                    vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+                    float t = floor(aType + 0.5);
+                    vec2 offset = vec2(0.0);
+                    if (t == 1.0) offset = vec2(0.5, 0.0);
+                    else if (t == 2.0) offset = vec2(0.0, 0.5);
+                    else if (t == 3.0) offset = vec2(0.5, 0.5);
+                    vUvOffset = offset;
                     
-                    // Mouse Repulsion (violent like lusion)
-                    vec2 mouseView = uMouse * 12.0; // mapping mouse to view space
-                    float dist = distance(mvPos.xy, mouseView);
-                    vAlpha = 1.0;
-                    
-                    if (dist < 5.0) {
-                        vec2 dir = normalize(mvPos.xy - mouseView);
-                        float force = (5.0 - dist) / 5.0;
-                        // Push violently away
-                        mvPos.xy += dir * force * 4.0;
-                        mvPos.z += force * 2.0; // push into screen
-                    }
-                    
-                    // INCREASED MULTIPLIER (250.0) so particles actually look large on high DPI
-                    gl_PointSize = (aSize * 70.0) * (1.0 / -mvPos.z); // Fixed crazy scale 
+                    gl_PointSize = (aSize * 150.0) * (1.0 / -mvPos.z);
                     gl_Position = projectionMatrix * mvPos;
                 }
             `,
             fragmentShader: `
-                varying float vType;
-                varying float vAlpha;
+                uniform sampler2D map;
+                varying vec2 vUvOffset;
                 void main() {
-                    // Crisp sharp edges for the shapes
-                    vec2 p = gl_PointCoord * 2.0 - 1.0;
-                    float alpha = 0.0;
-                    
-                    if (vType < 0.5) {
-                        // Square
-                        if (abs(p.x) < 0.75 && abs(p.y) < 0.75) alpha = 1.0;
-                    } else if (vType < 1.5) {
-                        // Circle
-                        if (length(p) < 0.8) alpha = 1.0;
-                    } else if (vType < 2.5) {
-                        // Triangle
-                        float edge = step(p.y, 0.7 - abs(p.x) * 1.5);
-                        float bot = step(-0.7, p.y);
-                        alpha = edge * bot;
-                    } else {
-                        // Cross (+)
-                        float h = step(abs(p.y), 0.25) * step(abs(p.x), 0.8);
-                        float v = step(abs(p.x), 0.25) * step(abs(p.y), 0.8);
-                        alpha = max(h, v);
-                    }
-                    
-                    if (alpha < 0.1) discard;
-                    
-                    // Solid white color
-                    gl_FragColor = vec4(1.0, 1.0, 1.0, alpha * vAlpha);
+                    vec2 uv = (gl_PointCoord * 0.5) + vUvOffset;
+                    vec4 texColor = texture2D(map, uv);
+                    if (texColor.a < 0.1) discard;
+                    gl_FragColor = texColor;
                 }
             `,
             transparent: true,
-            depthWrite: false
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
         });
 
         const fPoints = new THREE.Points(fGeo, fMat);
@@ -1487,6 +1613,7 @@ function initAdvancedTextAnimations() {
 
         let fMouse = new THREE.Vector2(-999, -999);
         let sMouse = new THREE.Vector2(-999, -999);
+        let pMouse = new THREE.Vector2(-999, -999);
 
         fContainer.addEventListener('mousemove', (e) => {
             const rect = fContainer.getBoundingClientRect();
@@ -1513,12 +1640,82 @@ function initAdvancedTextAnimations() {
         });
 
         const fClock = new THREE.Clock();
+
         function animFooter() {
             requestAnimationFrame(animFooter);
-            fMat.uniforms.uTime.value = fClock.getElapsedTime();
-            sMouse.lerp(fMouse, 0.08);
-            fMat.uniforms.uMouse.value.copy(sMouse);
-            fRenderer.render(fScene, fCamera);
+            if (fContainer && fContainer.getBoundingClientRect().top < window.innerHeight && fContainer.getBoundingClientRect().bottom > 0) {
+                
+                sMouse.lerp(fMouse, 0.15);
+                let time = fClock.getElapsedTime();
+                
+                let mwX = sMouse.x * 20.0;
+                let mwY = sMouse.y * 12.0;
+                let dxMouse = sMouse.x - pMouse.x;
+                let dyMouse = sMouse.y - pMouse.y;
+                let mouseSpeed = Math.sqrt(dxMouse*dxMouse + dyMouse*dyMouse) * 80.0;
+                
+                let posAttr = fGeo.attributes.position;
+                let posArray = posAttr.array;
+                
+                for(let i=0; i<fCount; i++) {
+                    let ix = i*3, iy = ix+1, iz = ix+2;
+                    let px = posArray[ix];
+                    let py = posArray[iy];
+                    let pz = posArray[iz];
+                    
+                    let bx = fBasePositions[ix];
+                    let by = fBasePositions[iy];
+                    let bz = fBasePositions[iz];
+                    let offset = fOffsets[i];
+                    
+                    // Wave motion continuously applied to target (Ball Pit Fluid Breathing)
+                    let targetX = bx + Math.cos(by * 0.5 + time * 1.0 + offset) * 0.4;
+                    let targetY = by + Math.sin(bx * 0.4 + time * 1.5 + offset) * 0.8;
+                    let targetZ = bz + Math.sin(bx * 0.6 + time * 0.8) * 0.5;
+                    
+                    // Interaction: part the particles away from the touch point
+                    // (like a hand sweeping through sand/water), rather than
+                    // launching them straight up in a fountain burst.
+                    let dxMouseP = px - mwX;
+                    let dyMouseP = py - mwY;
+                    let distToMouse = Math.sqrt(dxMouseP*dxMouseP + dyMouseP*dyMouseP);
+                    const REPEL_RADIUS = 4.5;
+                    if(distToMouse < REPEL_RADIUS && sMouse.x > -990) {
+                        let force = (REPEL_RADIUS - distToMouse) / REPEL_RADIUS;
+                        let invDist = 1 / Math.max(distToMouse, 0.3);
+                        let nx = dxMouseP * invDist;
+                        let ny = dyMouseP * invDist;
+                        let punch = 0.16 + (mouseSpeed * 0.16);
+                        fVelocities[ix] += nx * force * punch;
+                        fVelocities[iy] += (ny * 0.6 + 0.3) * force * punch; // mostly radial, gentle lift
+                        fVelocities[iz] += (Math.random() - 0.5) * force * punch * 0.4;
+                    }
+                    
+                    // Gravity pulling down slightly when above target
+                    if (py > targetY) {
+                        fVelocities[iy] -= 0.03; // falling feel
+                    }
+                    
+                    // Spring force pulling back to the moving fluid wave shape
+                    fVelocities[ix] += (targetX - px) * 0.03;
+                    fVelocities[iy] += (targetY - py) * 0.03;
+                    fVelocities[iz] += (targetZ - pz) * 0.03;
+                    
+                    // Friction
+                    fVelocities[ix] *= 0.88;
+                    fVelocities[iy] *= 0.88;
+                    fVelocities[iz] *= 0.88;
+                    
+                    posArray[ix] += fVelocities[ix];
+                    posArray[iy] += fVelocities[iy];
+                    posArray[iz] += fVelocities[iz];
+                }
+                
+                posAttr.needsUpdate = true;
+                pMouse.copy(sMouse);
+                
+                fRenderer.render(fScene, fCamera);
+            }
         }
         animFooter();
     }

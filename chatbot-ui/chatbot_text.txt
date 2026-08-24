@@ -1,0 +1,18 @@
+Chatbot Text & Copy
+
+--- Main Header ---
+Title: Design at the speed of AI
+Subtitle: Transform ideas into UI designs for mobile and web applications
+
+--- Input Area ---
+Placeholder: What native mobile app shall we design?
+Toggles: App, Web
+Model Selection: 3 Flash
+
+--- Suggestion Chips ---
+- A browse tab for a mobile app for r...
+- Mobile friendly home for a market...
+- Make me an app for discovering C...
+
+--- AI Response (Upon Submission) ---
+Generating design system and components...

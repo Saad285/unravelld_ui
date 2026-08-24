@@ -42,9 +42,9 @@ export default function Page() {
         <div class="logo">unravelld<span class="dot">.</span></div>
         <div class="nav-right">
             <a href="#" class="nav-link magnetic">Explore</a>
-            <a href="stylist.html" class="nav-link magnetic">Chatbot</a>
+            <a href="/chatbot" class="nav-link magnetic">Chatbot</a>
             <a href="#" class="nav-link magnetic">Virtual Try-On</a>
-            <a href="#" class="nav-link magnetic">Visual Search</a>
+            <a href="#" class="nav-link magnetic"href="/visual-search">Visual Search</a>
             <a href="#" class="nav-link magnetic">Price Watch</a>
             <div class="nav-circle magnetic">
                 <div class="dots">
@@ -347,7 +347,7 @@ export default function Page() {
                     </div>
 
                     <!-- Interactive Particle Text CTA (WebGL Shader Shatter Effect) -->
-                    <div class="lusion-particle-cta-wrap" id="text-shatter-wrap" style="position: relative; width: 100%; height: 500px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: transparent;">
+                    <div class="lusion-particle-cta-wrap" id="text-shatter-wrap" style="position: relative; width: 100%; min-height: 100vh; display: flex; align-items: center; justify-content: center; overflow: hidden; background: transparent;">
                         <!-- WebGL Canvas for Interactive Particles -->
                         <canvas id="footer-particle-canvas" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: auto;"></canvas>
                         
@@ -763,7 +763,7 @@ export default function Page() {
         <div class="mega-menu-content">
             <nav class="mega-nav">
                 <a href="index.html" class="mega-link"><span class="mega-num">01</span>Index</a>
-                <a href="stylist.html" class="mega-link"><span class="mega-num">02</span>Chatbot</a>
+                <a href="/chatbot" class="mega-link"><span class="mega-num">02</span>Chatbot</a>
                 <a href="#" class="mega-link"><span class="mega-num">03</span>Projects</a>
                 <a href="#" class="mega-link hollow"><span class="mega-num">04</span>World <svg class="globe-icon" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg></a>
             </nav>
